@@ -13,3 +13,17 @@ html, body {
 canvas {
   display: block;
 }
+
+.debug-label {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10;
+  font: 12px/1.4 ui-monospace, monospace;
+  color: #9fe8b0;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 4px 8px;
+  border-radius: 3px;
+  pointer-events: none;
+  user-select: none;
+}

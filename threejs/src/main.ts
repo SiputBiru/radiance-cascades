@@ -10,6 +10,7 @@ import sdfDebugFrag from "./shaders/passes/sdf_debug.frag.glsl?raw";
 import presentFrag from "./shaders/passes/present.frag.glsl?raw";
 
 import spaceGlsl from "./shaders/common/space.glsl?raw";
+import { DebugRegistry } from "./core/debug";
 
 const debugModes = ["scene", "grid", "both"];
 let debugIndex = 2; // inital value to grid
@@ -35,6 +36,10 @@ function getBufferSize() {
 let { width, height } = getBufferSize();
 let sceneTarget = createHDRTarget(width, height);
 
+const registry = new DebugRegistry();
+registry.register("scene", () => sceneTarget.texture);
+registry.register("final", () => sceneTarget.texture);
+
 const sdfPass = new FullScreenPass(sdfFragmentShader, {
   uResolution: { value: new THREE.Vector2(width, height) },
   uRadius: { value: 0.3 },
@@ -53,8 +58,9 @@ window.addEventListener("keydown", (e) => {
 });
 
 const presentPass = new FullScreenPass(presentFragmentShader, {
-  uInput: { value: sceneTarget.texture }
+  uInput: { value: null as THREE.Texture | null }
 });
+registry.applyTo(presentPass);
 
 function animate(time: number) {
   const seconds = time / 1000;
@@ -78,12 +84,19 @@ window.addEventListener("resize", () => {
   sceneTarget.dispose();
   sceneTarget = createHDRTarget(width, height);
 
-  presentPass.material.uniforms.uInput.value = sceneTarget.texture;
+  // presentPass.material.uniforms.uInput.value = sceneTarget.texture;
+  registry.applyTo(presentPass);
   sdfPass.material.uniforms.uResolution.value.set(width, height);
 })
 
 window.addEventListener("keydown", (e) => {
-  if (e.key != "m") return;
+  if (e.key !== "m") return;
   debugIndex = (debugIndex + 1) % debugModes.length;
   sdfPass.material.uniforms.uDebugMode.value = debugIndex;
 })
+
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "`") return;
+  registry.cycle();
+  registry.applyTo(presentPass);
+});
